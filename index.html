@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendario</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .calendar {
+            background: #1e1e2f;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            width: 420px;
+            max-width: 100%;
+        }
+
+        /* Header */
+        .calendar-header {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            padding: 28px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .calendar-header h2 {
+            color: #fff;
+            font-size: 1.3rem;
+            font-weight: 600;
+            text-transform: capitalize;
+        }
+
+        .nav-btn {
+            background: rgba(255, 255, 255, 0.15);
+            border: none;
+            color: #fff;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: background 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Weekday labels */
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            padding: 16px 16px 8px;
+            gap: 4px;
+        }
+
+        .weekdays span {
+            text-align: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #667eea;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Days grid */
+        .days {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            padding: 8px 16px 20px;
+            gap: 4px;
+        }
+
+        .day {
+            text-align: center;
+            padding: 10px 0;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            color: #c4c4d4;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .day:hover:not(.empty):not(.today) {
+            background: rgba(102, 126, 234, 0.15);
+            color: #fff;
+        }
+
+        .day.today {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+            font-weight: 700;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .day.selected:not(.today) {
+            background: rgba(102, 126, 234, 0.25);
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .day.other-month {
+            color: #3a3a50;
+        }
+
+        .day.other-month:hover {
+            background: rgba(102, 126, 234, 0.08);
+            color: #5a5a70;
+        }
+
+        .day.empty {
+            cursor: default;
+        }
+
+        /* Today button */
+        .calendar-footer {
+            padding: 0 16px 20px;
+            text-align: center;
+        }
+
+        .today-btn {
+            background: transparent;
+            border: 1px solid rgba(102, 126, 234, 0.4);
+            color: #667eea;
+            padding: 8px 24px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .today-btn:hover {
+            background: rgba(102, 126, 234, 0.15);
+            border-color: #667eea;
+        }
+
+        /* Year display */
+        .year-display {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.85rem;
+            font-weight: 400;
+        }
+    </style>
+</head>
+<body>
+
+<div class="calendar">
+    <div class="calendar-header">
+        <button class="nav-btn" id="prevMonth">‹</button>
+        <div style="text-align: center;">
+            <h2 id="monthYear"></h2>
+            <span class="year-display" id="yearDisplay"></span>
+        </div>
+        <button class="nav-btn" id="nextMonth">›</button>
+    </div>
+    <div class="weekdays">
+        <span>Lun</span>
+        <span>Mar</span>
+        <span>Mer</span>
+        <span>Gio</span>
+        <span>Ven</span>
+        <span>Sab</span>
+        <span>Dom</span>
+    </div>
+    <div class="days" id="daysGrid"></div>
+    <div class="calendar-footer">
+        <button class="today-btn" id="todayBtn">Oggi</button>
+    </div>
+</div>
+
+<script>
+    const months = [
+        'Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno',
+        'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'
+    ];
+
+    const today = new Date();
+    let currentMonth = today.getMonth();
+    let currentYear = today.getFullYear();
+    let selectedDate = null;
+
+    const monthYearEl = document.getElementById('monthYear');
+    const yearDisplayEl = document.getElementById('yearDisplay');
+    const daysGrid = document.getElementById('daysGrid');
+    const prevBtn = document.getElementById('prevMonth');
+    const nextBtn = document.getElementById('nextMonth');
+    const todayBtn = document.getElementById('todayBtn');
+
+    function renderCalendar(month, year) {
+        monthYearEl.textContent = months[month];
+        yearDisplayEl.textContent = year;
+        daysGrid.innerHTML = '';
+
+        // First day of month (0=Sun, adjust to Mon=0)
+        let firstDay = new Date(year, month, 1).getDay();
+        firstDay = firstDay === 0 ? 6 : firstDay - 1;
+
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const daysInPrevMonth = new Date(year, month, 0).getDate();
+
+        // Previous month days
+        for (let i = firstDay - 1; i >= 0; i--) {
+            const day = document.createElement('div');
+            day.classList.add('day', 'other-month');
+            day.textContent = daysInPrevMonth - i;
+            const prevM = month === 0 ? 11 : month - 1;
+            const prevY = month === 0 ? year - 1 : year;
+            day.addEventListener('click', () => {
+                currentMonth = prevM;
+                currentYear = prevY;
+                renderCalendar(currentMonth, currentYear);
+            });
+            daysGrid.appendChild(day);
+        }
+
+        // Current month days
+        for (let d = 1; d <= daysInMonth; d++) {
+            const day = document.createElement('div');
+            day.classList.add('day');
+            day.textContent = d;
+
+            if (d === today.getDate() && month === today.getMonth() && year === today.getFullYear()) {
+                day.classList.add('today');
+            }
+
+            if (selectedDate && d === selectedDate.day && month === selectedDate.month && year === selectedDate.year) {
+                day.classList.add('selected');
+            }
+
+            day.addEventListener('click', () => {
+                selectedDate = { day: d, month, year };
+                renderCalendar(month, year);
+            });
+
+            daysGrid.appendChild(day);
+        }
+
+        // Next month days to fill grid
+        const totalCells = firstDay + daysInMonth;
+        const remaining = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
+        for (let i = 1; i <= remaining; i++) {
+            const day = document.createElement('div');
+            day.classList.add('day', 'other-month');
+            day.textContent = i;
+            const nextM = month === 11 ? 0 : month + 1;
+            const nextY = month === 11 ? year + 1 : year;
+            day.addEventListener('click', () => {
+                currentMonth = nextM;
+                currentYear = nextY;
+                renderCalendar(currentMonth, currentYear);
+            });
+            daysGrid.appendChild(day);
+        }
+    }
+
+    prevBtn.addEventListener('click', () => {
+        currentMonth--;
+        if (currentMonth < 0) {
+            currentMonth = 11;
+            currentYear--;
+        }
+        renderCalendar(currentMonth, currentYear);
+    });
+
+    nextBtn.addEventListener('click', () => {
+        currentMonth++;
+        if (currentMonth > 11) {
+            currentMonth = 0;
+            currentYear++;
+        }
+        renderCalendar(currentMonth, currentYear);
+    });
+
+    todayBtn.addEventListener('click', () => {
+        currentMonth = today.getMonth();
+        currentYear = today.getFullYear();
+        selectedDate = null;
+        renderCalendar(currentMonth, currentYear);
+    });
+
+    renderCalendar(currentMonth, currentYear);
+</script>
+
+</body>
+</html>
